@@ -1,88 +1,115 @@
-# Event Horizon — Relativistic Black Hole Renderer
+# Event Horizon — 桌面端相对论黑洞渲染器
 
-面向 Ubuntu 22.04 amd64 的 C++17 / OpenGL 4.5 桌面应用。启动时采用宽银幕影片的 Kerr 薄盘预设，GPU 从有限距离观察者逐像素反向积分零测地线。Kerr、体积辐射转移和传播时间均可在 GLSL 与 CUDA 上运行。
+基于 C++17 与 OpenGL 4.5（支持可选 CUDA 后端）的实时黑洞渲染应用。程序在 GPU 上从观察者相机逐像素反向追踪零测地线，实时渲染史瓦西与自旋 Kerr 黑洞的引力透镜、光子环、吸积盘多普勒效应、体积辐射传输及光行时延迟，并提供用于检验光线物理量的科学诊断模式与 MP4 视频导出功能。
 
-**[播放 Phase 7 体积盘成片](outputs/Event-Horizon-Plasma.mp4)** · [使用指南与验收数据](docs/PHASE7.md)
+![体积吸积盘渲染效果](outputs/screenshots/plasma.png)
 
-![体积盘第十秒](outputs/screenshots/plasma.png)
+**[播放体积盘成片](outputs/Event-Horizon-Plasma.mp4)** · **[播放宽银幕薄盘成片](outputs/Event-Horizon.mp4)**（[轻量版](outputs/Event-Horizon-HD.mp4)）
 
-**[播放 Event Horizon 宽银幕成片](outputs/Event-Horizon.mp4)** · [轻量版](outputs/Event-Horizon-HD.mp4)
+![宽银幕薄盘渲染效果](outputs/screenshots/film.png)
 
-![视频第 11 秒](outputs/screenshots/film.png)
+更多示例：[4K 渲染图](outputs/screenshots/offline.png) · [环绕短片](outputs/orbit.mp4) · [桌面界面](outputs/screenshots/desktop.png) · [Kerr 自旋示例](outputs/screenshots/kerr.png) · [体积盘截图](outputs/screenshots/volume.png)
 
-### 成片与实时预演
+---
 
-在桌面应用按 F9 进入或退出 18 秒的无界面运镜预演。实时预演为 1920×804 单采样，不播放音频，结束后恢复原来的视角。成片是 3840×1608、24 FPS、432 帧的 H.264 视频，每像素 2×2 子采样，附原创 48 kHz 立体声配乐。用播放器直接打开上面的 MP4 即可观看。
+## 安装与运行
 
-`bash scripts/film.sh` 重新编译并渲染影片，需要带 libx264 和 AAC 编码器的 FFmpeg。相机参数在 src/renderer/film.hpp，固定使用 a/M=0.58、顺行 ISCO 内缘、26 M 外缘，从 70 M 推进到 41 M，仰角由 5.8° 降至 1.92°。镜头独立于用户预设。几何由 Kerr 积分产生，film.glsl 和 optics.glsl 对高光、湍流和多尺度辉光进行艺术处理，压缩了物理增亮比。科学视图绕过这套调色。若需要物理基准，将 Spin 设为 0，关闭 Rendering 中的 Film print，并把 Emission 调回 1.35。
+### 环境要求
 
-`bash scripts/mix.sh` 使用 .deps/picture.mp4 重新合成声音并输出成片，无需重跑 GPU。配乐由 simulation/score.py 数值合成，没有使用电影音轨。
+- Ubuntu 22.04 amd64，带 X11 图形会话与支持 OpenGL 4.5 Core 的显卡驱动
+- 基础工具：`gcc`、`cmake`（3.22+）、`curl`、`dpkg`、`python3-venv`
 
-[3840×2160 四重采样](outputs/screenshots/offline.png) · [环绕短片](outputs/orbit.mp4) · [桌面窗口](outputs/screenshots/desktop.png) · [Kerr 示例](outputs/screenshots/kerr.png) · [体积盘](outputs/screenshots/volume.png)
-
-## 开始使用
-
-本机已完成构建。从工作区根目录执行 `bash black-hole-renderer/scripts/run.sh`。首次在其他电脑上使用时，进入工程执行以下命令。
+如果缺少构建工具，可先安装：
 
 ```bash
-cd black-hole-renderer
-bash scripts/setup.sh
-bash scripts/build.sh
-bash scripts/run.sh
+sudo apt install build-essential cmake curl python3-venv
 ```
 
-需要 X11 图形会话、OpenGL 4.5 Core 驱动、GCC、CMake 3.22+、curl、dpkg 和带 venv 的 Python 3。若基础工具缺失，可由管理员运行 `sudo apt install build-essential cmake curl python3-venv`。脚本只将下载内容解包至 .deps，在 .venv 中安装验证工具，不替换驱动或系统 Python。首次下载需访问 Ubuntu、GitHub、PyPI。后续运行可离线。检测到 /dev/nvidia0 时默认请求 NVIDIA PRIME，用 `PRIME=0 bash scripts/run.sh` 交给系统选择。
+### 构建与启动
 
-### 观察与对照
+在 `black-hole-renderer` 目录下执行：
+
+```bash
+bash scripts/setup.sh   # 下载 GLFW、GLM、ImGui 等依赖到 .deps，并创建 .venv
+bash scripts/build.sh   # 编译 Release 版本
+bash scripts/run.sh     # 启动桌面应用
+```
+
+- **NVIDIA 独显调度**：检测到 `/dev/nvidia0` 时，`run.sh` 默认通过 PRIME 使用 NVIDIA GPU；如需交由系统默认显卡处理，可运行 `PRIME=0 bash scripts/run.sh`。
+- **CUDA 后端**：如果本机已安装 CUDA Toolkit（当前配置目标架构为 `SM 89`），可执行 `bash scripts/cuda.sh` 构建并运行 CUDA 几何与体积传输路径。
+
+---
+
+## 操作与功能
+
+### 快捷键与鼠标
 
 | 操作 | 功能 |
 |---|---|
-| 鼠标左键拖动、滚轮 | 环绕或改变视线，调整 FOV |
-| WASD、Q/E、Shift | 环绕模式改变半径和方位、仰角。飞行模式前后、侧移、升降，Shift 加速 |
-| F9 | 宽银幕运镜预演 |
-| F、R | 切换自由飞行，恢复默认相机 |
-| H、空格、Esc | 隐藏面板、暂停盘面时钟、退出。自动环绕独立于时钟 |
-| F12 或 PNG | 输出当前内部分辨率的无界面 PNG |
-| 4K 4 spp | 当前机位固定 16:9，2×2 子像素直接积分，HDR 平均后导出。保存期间主线程会短暂等待 |
-| Save preset / Load preset | 保存或载入 outputs/session.txt，记录参数和相机，不存动画时刻 |
+| 鼠标左键拖动 / 滚轮 | 旋转视角 / 调整视野（FOV） |
+| `W` `A` `S` `D`、`Q`/`E`、`Shift` | 环绕模式下调整距离与角度；飞行模式下前后、侧移、升降（`Shift` 加速） |
+| `F` / `R` | 切换自由飞行模式 / 重置为默认相机 |
+| `H` / `Space` / `Esc` | 隐藏界面 / 暂停吸积盘时钟 / 退出程序 |
+| `F9` | 预览 18 秒无界面宽银幕推进镜头 |
+| `F12`（或面板 `PNG` 按钮） | 按当前分辨率导出无界面 PNG |
+| `4K 4 spp` 按钮 | 在当前机位以 16:9 渲染 4K 4× 超采样 PNG |
+| `Save preset` / `Load preset` | 保存或载入参数与机位到 `outputs/session.txt` |
 
-展开右栏 Camera 调整距离、仰角、滚转、质量和自旋。距离以当前 M 计，质量滑块改变物理长度和时钟尺度。自旋可在 −0.998 至 +0.998 间调节，零值恢复史瓦西。调节时内缘跟随 ISCO，负值对应黑洞与盘反向旋转。Disk and radiation 下可控制温度、发光和辐射。关闭物理开关用于对照，面板会提示。Rendering 提供 540p、720p、1080p、1440p、2160p 五档及倍率。步长减小时应相应增加步数预算。关闭 Ray cache 可强制每帧重新积分。
+### 参数面板
 
-### 科学模式
+- **Camera（黑洞与机位）**：调整观测距离、仰角、滚转角、黑洞质量以及自旋 `Spin (a/M)`。自旋范围支持 `−0.998` 到 `+0.998`（`0` 为无自旋的史瓦西黑洞，负值代表黑洞与吸积盘反向旋转），盘内缘会自动跟随最内稳定圆轨道（ISCO）变化。
+- **Disk and radiation（吸积盘与辐射）**：调节盘面温度、亮度以及多普勒效应等物理开关。展开 `Volume transfer` 可启用有一定厚度的体积吸积盘，调节盘厚度 `H / R`、不透明度 `Opacity`，并可勾选 `Light travel time` 模拟光线传播时间延迟。
+- **Rendering（画质与调色）**：提供 `540p` 到 `2160p` 五档分辨率与采样倍率调整。程序默认启用电影感调色（`Film print`）；如果想观察未经调色的物理基准亮度，在面板中关闭 `Film print` 并将 `Spin` 设为 `0`、亮度调回 `1.35` 即可。
 
-![轨迹分析与盘面交点阶数](outputs/screenshots/science.png)
+---
 
-右栏 Cinema 下拉框可切换网格、捕获与逃逸、步数、频移、交点阶数、守恒残差及碰撞参数。单击画面读取一条 GPU 光线的分类和数值。亮粉色表示超限，交点图中的玫红色表示第三次及更高次穿越。关闭 Disk 可直接观察[捕获区域](outputs/screenshots/sky2.png)或[背景网格](outputs/screenshots/sky1.png)。对比[无频移](outputs/screenshots/no-shift.png)、[关闭透镜](outputs/screenshots/flat.png)与[高仰角](outputs/screenshots/high.png)。
+## 科学分析模式
 
-Orbit analysis 对当前自旋求解独立的赤道面入射轨迹。拖动 Lz/E 或用 Capture / Escape 选择临界轨道两侧的样本，Reverse 反转入射角动量。参考圆依次表示外视界、所选方向的赤道圆光轨和盘的 ISCO。单击主画面读取 GPU 样本，分析窗不会自动跟随该像素。
+除了实时渲染画面，软件还内置了面向物理调试和观察的诊断视图：
 
-### 体积盘和视频导出
+![科学视图与轨迹分析](outputs/screenshots/science.png)
 
-在 Disk and radiation 展开 Volume transfer，调整 H / R 和 Opacity，勾选 Light travel time。Opacity 科学视图显示沿视线累计的不透明度。其余科学视图使用薄盘诊断。可从 Video export 选择分辨率、帧率、时长、采样和镜头，点击 Export MP4。后台任务独立使用开始时的参数快照，单击 Cancel export 或关闭程序会取消尚未完成的任务。桌面导出为无声 MP4，命令行可以添加配乐。
+- **诊断视图**：在右侧 `Cinema` 下拉菜单中，可切换查看捕获/逃逸区域、积分步数、频移因子、光线穿过盘面的交点阶数、守恒残差和碰撞参数；启用体积盘时还可查看累计不透明度（`Opacity`）。
+- **像素探针**：在画面上**单击左键**，面板会显示该像素对应光线的分类与数值细节。
+- **赤道轨道分析（Orbit analysis）**：在独立窗口中求解当前自旋下的赤道面入射光线轨迹。拖动角动量参数 `Lz/E` 或点击 `Capture` / `Escape`，可以直观对比临界轨道两侧光线被捕获和逃逸的差异。
+- **典型对比图**：关闭吸积盘可直接观察[捕获阴影区](outputs/screenshots/sky2.png)与[背景网格的引力透镜畸变](outputs/screenshots/sky1.png)，也可对比[关闭频移](outputs/screenshots/no-shift.png)、[平直时空无透镜](outputs/screenshots/flat.png)和[高仰角俯视](outputs/screenshots/high.png)的效果。
 
-### 命令行与复现
+---
 
-所有下列命令从 black-hole-renderer 内运行。普通交互只需 run.sh。除独立 Python 验证外，隐藏窗口测试也要求可用的 DISPLAY。
+## 视频与成片导出
+
+- **界面内导出**：在 `Video export` 面板中选择分辨率、帧率、时长、采样数以及运镜路径（固定机位 `fixed`、环绕 `orbit` 或推进 `approach`），点击 `Export MP4` 即可在后台导出无声 MP4 到 `outputs/`。
+- **命令行渲染成片**：安装有带 `libx264` 和 `AAC` 的 `ffmpeg` 时，可运行以下脚本：
+  - `bash scripts/film.sh`：重新编译并渲染 4K 宽银幕薄盘成片 `outputs/Event-Horizon.mp4`，并自动调用 `simulation/score.py` 合成配乐。
+  - `bash scripts/mix.sh`：利用已渲染的视频流 `.deps/picture.mp4` 重新混音输出成片，无需重新运行 GPU 渲染。
+  - 更多命令行自定义导出参数（包括体积盘成片的完整渲染命令）见 [Phase 7 使用指南](docs/PHASE7.md)。
+
+---
+
+## 测试与开发脚本
+
+以下命令均在 `black-hole-renderer` 目录下运行（涉及图形渲染的测试需要可用的 `DISPLAY`）：
 
 ```bash
-bash scripts/build.sh Debug
-bash scripts/test.sh
-bash scripts/test.sh Debug
-bash scripts/validate.sh
-bash scripts/smoke.sh
-bash scripts/run.sh --gallery
-bash scripts/run.sh --offline
-bash scripts/video.sh
-bash scripts/benchmark.sh
-bash scripts/run.sh --stress
-bash scripts/cuda.sh --check
-bash scripts/test.sh CUDA
-bash scripts/cuda.sh
+bash scripts/build.sh Debug          # 编译 Debug 版本
+bash scripts/test.sh                 # 运行单元测试与 CPU/GPU 交叉校验（支持 Debug / CUDA 参数）
+bash scripts/validate.sh             # 与独立双精度求解器进行数值精度对照
+bash scripts/smoke.sh                # 桌面窗口与科学面板截图冒烟测试
+bash scripts/run.sh --gallery        # 重新生成系列对比截图
+bash scripts/run.sh --offline        # 读取预设或默认值进行离线渲染
+bash scripts/video.sh                # 渲染默认 720p 环绕短片 outputs/orbit.mp4
+bash scripts/benchmark.sh            # 生成性能基准数据
+.venv/bin/python scripts/stress.py   # 运行 3 分钟稳定性与并发压力测试
+bash scripts/cuda.sh --check         # 检查并验证 CUDA 后端输出
 ```
 
-- test.sh 执行计算、CPU、实际图像和 CPU/GPU 交叉验证。smoke.sh 重新拍摄可见窗口及科学面板。gallery 和 offline 重新生成固定文件名的示例图。offline 读取保存的预设或使用默认值。
-- video.sh 使用流式编码，无参数时保持旧的 720p 环绕短片命令，并重写 outputs/orbit.mp4。带参数时默认拒绝覆盖，详见 [Phase 7 操作与验收](docs/PHASE7.md)。
-- benchmark.sh 重新生成史瓦西性能表。使用 `.venv/bin/python scripts/stress.py` 对已编译的 Release 和 CUDA 执行三分钟并发压力测试。
-- cuda.sh 使用已安装的 CUDA Toolkit，单独构建 build/CUDA，目标架构 SM 89。CUDA 负责几何及体积辐射，GLSL 负责天空、薄盘颜色和后处理。无 CUDA 时可直接构建主程序。
+---
 
-[物理模型](docs/PHYSICS.md) · [验证与误差](docs/VALIDATION.md) · [性能实测](docs/PERFORMANCE.md) · [架构与许可证](docs/ARCHITECTURE.md) · [阶段结果及限制](docs/ROADMAP.md)
+## 相关文档
+
+- [物理模型与方程](docs/PHYSICS.md)
+- [数值验证与误差报告](docs/VALIDATION.md)
+- [性能实测数据](docs/PERFORMANCE.md)
+- [程序架构与第三方依赖](docs/ARCHITECTURE.md)
+- [Phase 7 功能指南与参数说明](docs/PHASE7.md)
+- [开发阶段记录与已知边界](docs/ROADMAP.md)
