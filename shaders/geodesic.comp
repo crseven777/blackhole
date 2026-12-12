@@ -1,0 +1,38 @@
+#version 450 core
+#include orbit.glsl
+layout(local_size_x=8,local_size_y=8) in;
+layout(rgba32f,binding=0) writeonly uniform image2D hit;
+layout(rgba32f,binding=1) writeonly uniform image2D info;
+layout(std430,binding=0) buffer Counter{uint unresolved;};
+uniform vec3 eye,forward,right,up,jitter;
+uniform float fov,h,rin,rout;
+uniform bool lens,disk,higher;
+uniform int budget;
+void main(){
+    ivec2 p=ivec2(gl_GlobalInvocationID.xy),n=imageSize(hit);
+    if(any(greaterThanEqual(p,n)))return;
+    vec2 uv=(2.*(vec2(p)+.5+jitter.xy)-vec2(n))/float(n.y);
+    vec3 dir=normalize(forward+fov*(uv.x*right+uv.y*up));
+    float R=length(eye);
+    vec3 er=eye/R;
+    // Local static orthonormal frame, photon energy normalized to one.
+    float ca=-dot(dir,er);
+    vec3 t=dir+ca*er;
+    float sa=length(t);
+    t=sa>1e-7?t/sa:vec3(0.);
+    float mass=lens?1.:0.;
+    float b=R*sa*inversesqrt(1.-2.*mass/R);
+    float next=1e10;
+    if(disk && abs(er.z)+abs(t.z)>1e-7){
+        next=atan(-er.z,t.z);
+        if(next<=1e-6)next+=PI;
+    }
+    Result r=orbit(vec2(1./R,ca/max(b,1e-7)),b,mass,h,budget,next,vec2(rin,rout),higher,true);
+    vec3 pos=er*cos(r.phi)+t*sin(r.phi);
+    float lambda=-b*cross(er,t).z;
+    vec4 data=vec4(pos,r.kind);
+    if(r.kind==DISK)data=vec4(pos.xy*r.radius,lambda,3+r.order);
+    if(r.kind==TIMEOUT)atomicAdd(unresolved,1);
+    imageStore(hit,p,data);
+    imageStore(info,p,vec4(r.steps,r.error,b,r.phi));
+}

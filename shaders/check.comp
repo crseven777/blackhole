@@ -1,0 +1,13 @@
+#version 450 core
+#include orbit.glsl
+layout(local_size_x=8,local_size_y=8) in;
+layout(std430,binding=0) buffer Rays{vec4 rays[];};
+uniform int count;
+uniform float testStep;
+void main(){
+    int i=int(gl_GlobalInvocationID.x);
+    if(i>=count || gl_GlobalInvocationID.y!=0)return;
+    vec4 p=rays[i];
+    Result r=orbit(p.yz,p.x,1.,testStep,int(p.w),1e10,vec2(6,25),true,true);
+    rays[i]=vec4(r.kind,r.phi,r.error,r.steps);
+}

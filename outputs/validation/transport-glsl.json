@@ -1,0 +1,15 @@
+{
+  "glsl": {
+    "classification_errors": 0,
+    "sky_chord": 6.70598904400376e-05,
+    "disk_xyz_lambda": 0.0001773489449751904,
+    "delay_M": 0.00018269546495730538,
+    "residual": 2.729892731e-05,
+    "rays": 420,
+    "transmission_error": 5.841772977064954e-06,
+    "transfer_deltas": [
+      0.0017659245291092637,
+      0.0013788942698851057
+    ]
+  }
+}

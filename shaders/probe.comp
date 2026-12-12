@@ -1,0 +1,24 @@
+#version 450 core
+layout(local_size_x=8, local_size_y=8) in;
+layout(rgba32f, binding=0) writeonly uniform image2D target;
+layout(location=0) uniform float phase;
+
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy), n = imageSize(target);
+    if (any(greaterThanEqual(p, n))) return;
+    if (phase < 0.) {
+        imageStore(target, p, vec4(p, p.y*n.x+p.x, 1));
+        return;
+    }
+    // Animated test signal for checking dispatch, sampling and resize.
+    vec2 uv = (vec2(p)+.5)/vec2(n);
+    vec2 grid = abs(fract(uv*vec2(24,15)+.5)-.5);
+    vec3 color = vec3(.025,.045,.075) + .035*step(min(grid.x,grid.y),.016);
+    for (int i=0; i<32; ++i) {
+        float t = float(i)/31.;
+        float y = .5+.24*sin(6.28*uv.x+phase+t*2.)*cos(3.*uv.x+t)+.22*(t-.5);
+        float d = abs(uv.y-y)*n.y;
+        color += mix(vec3(.18,.66,.86),vec3(1.,.61,.24),t)*(.72*exp(-d*d)+.05*exp(-d*.22));
+    }
+    imageStore(target,p,vec4(color,1));
+}

@@ -1,0 +1,42 @@
+#version 450 core
+layout(local_size_x=8,local_size_y=8) in;
+layout(binding=2) uniform sampler2D hdr;
+layout(rgba8,binding=3) writeonly uniform image2D outputImage;
+uniform float exposure,bloom;
+uniform int mode,tone;
+uniform bool aa,film;
+#include optics.glsl
+vec3 map(vec3 c){
+    c=max(vec3(0),c*exposure);
+    if(tone==0)c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
+    if(tone==1)c=c/(1.+c);
+    if(tone==2)c=1.-exp(-c);
+    return pow(clamp(c,0.,1.),vec3(1./2.2));
+}
+void main(){
+    ivec2 p=ivec2(gl_GlobalInvocationID.xy),n=imageSize(outputImage);
+    if(any(greaterThanEqual(p,n)))return;
+    vec2 uv=(vec2(p)+.5)/vec2(n);
+    vec3 c=textureLod(hdr,uv,0.).rgb;
+    if(film)c=filmPrint(c,uv,n);
+    else if(mode==0){
+        vec3 glow=vec3(0);
+        if(bloom>0.){
+            for(int i=2;i<=6;i++){
+                vec3 blurred=textureLod(hdr,uv,float(i)).rgb;
+                glow+=max(blurred-.06,vec3(0.))*.2;
+            }
+        }
+        c=map(c+bloom*glow);
+        if(aa){
+            vec2 d=1./vec2(n);
+            vec3 l=map(textureLod(hdr,uv-vec2(d.x,0),0).rgb+bloom*glow);
+            vec3 r=map(textureLod(hdr,uv+vec2(d.x,0),0).rgb+bloom*glow);
+            vec3 t=map(textureLod(hdr,uv+vec2(0,d.y),0).rgb+bloom*glow);
+            vec3 b=map(textureLod(hdr,uv-vec2(0,d.y),0).rgb+bloom*glow);
+            float contrast=max(length(l-r),length(t-b));
+            c=mix(c,(l+r+t+b)*.25,.36*smoothstep(.16,.9,contrast));
+        }
+    }else c=pow(c,vec3(.45455));
+    imageStore(outputImage,p,vec4(c,1.));
+}

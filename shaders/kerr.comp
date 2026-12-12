@@ -1,0 +1,24 @@
+#version 450 core
+#define FN
+#define ATAN2 atan
+#include transport.glsl
+layout(local_size_x=8,local_size_y=8) in;
+layout(rgba32f,binding=0) writeonly uniform image2D hit;
+layout(rgba32f,binding=1) writeonly uniform image2D info;
+layout(std430,binding=0) buffer Counter{uint unresolved;};
+uniform vec3 eye,forward,right,up,jitter;
+uniform float fov,h,rin,rout,spin,thickness,opacity,temperature,emission,time,rotation,detail,turbulence;
+uniform bool disk,higher,volume,delay,red,shift,beam;
+uniform int budget;
+void main(){
+    ivec2 p=ivec2(gl_GlobalInvocationID.xy),n=imageSize(hit);
+    if(any(greaterThanEqual(p,n)))return;
+    vec2 uv=(2.*(vec2(p)+.5+jitter.xy)-vec2(n))/float(n.y);
+    vec3 d=normalize(forward+fov*(uv.x*right+uv.y*up));
+    Options o=Options(spin,h,rin,rout,thickness,opacity,temperature,emission,time,rotation,
+                      detail,turbulence,budget,disk,higher,volume,delay,red,shift,beam);
+    Pixel ray=transport(eye,d,o);
+    if(ray.hit.w==0.)atomicAdd(unresolved,1);
+    imageStore(hit,p,ray.hit);
+    imageStore(info,p,ray.info);
+}

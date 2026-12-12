@@ -1,0 +1,17 @@
+.deps/
+.venv/
+build*/
+cmake-build*/
+CMakeFiles/
+CMakeCache.txt
+compile_commands.json
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.vscode/
+.idea/
+imgui.ini
+outputs/session.txt
+outputs/screenshots/view-*.png
+outputs/shot-*.mp4

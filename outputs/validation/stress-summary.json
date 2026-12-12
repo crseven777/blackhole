@@ -1,0 +1,18 @@
+{
+  "glsl": {
+    "returncode": 0,
+    "seconds": 180.002,
+    "frames": 22086,
+    "peak_rss_kib": 130364,
+    "end_rss_kib": 124712,
+    "max_sampled_unresolved_pct": 0.0
+  },
+  "cuda": {
+    "returncode": 0,
+    "seconds": 180.001,
+    "frames": 15742,
+    "peak_rss_kib": 228968,
+    "end_rss_kib": 224824,
+    "max_sampled_unresolved_pct": 0.0
+  }
+}
